@@ -13,9 +13,13 @@ I built this to prepare a paper submission. Reading two papers a week was easy; 
 - On top, always visible: a sixty second read (the problem, the mechanism, the headline number, what is actually new, an honest verdict, and why it matters to *you*), one hand-drawn diagram of the real mechanism, and a sentence you can paste into your related work.
 - Underneath, collapsed: the full breakdown. Problem setup, every method component with its equations, every results table with the numbers copied exactly, the released code file by file (including where the code and the paper disagree), the weak points a reviewer would push on, and concrete next steps for your paper.
 
-**One archive page** that ties them together, framed around your question rather than a generic taxonomy: a field map on two axes, a coverage matrix, a gap board that gets revised (not appended) as you read, a reading queue, and a do-not-claim register so you don't claim something a paper already did.
+**One archive page** that ties them together, framed around your question rather than a generic taxonomy: a field map on two axes, a coverage matrix, a citation map that shows which papers build on which, a gap board that gets revised (not appended) as you read, a reading queue, and a do-not-claim register so you don't claim something a paper already did.
 
 ![The archive index: gap board](docs/archive-index.png)
+
+The citation map puts every paper on a timeline by topic. Pick one to trace what it cites and what cites it. Papers still in your queue show as dashed boxes.
+
+![The archive index: citation map](docs/citation-map.png)
 
 Every page is a single self-contained HTML file. Light and dark mode, works on a phone, no build step.
 
