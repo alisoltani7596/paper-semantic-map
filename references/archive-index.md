@@ -22,6 +22,20 @@ All axes from the profile (usually four to six), each with a one-line question a
 
 One row per paper read: short name linked to its map, venue, its value on each axis, and code status. Mark cells that land on the reader's target with `chip hot`. Unread but important papers (closed access, for example) can get a row with "not read" in muted text, so the gap is visible.
 
+### Citation map
+
+"How the papers connect": every paper in the archive on a timeline, one lane per topic, with a line wherever one cites another. The script at the end of the page draws it from the JSON in `#cx-data`; edit only that data, never the script or the SVG.
+
+- `topics`: three to six lanes, in the order they should appear. Take them from the profile's axes or the sub-fields the reading falls into, and keep them stable across revisions.
+- `papers`: one entry per paper. `id` (short, unique, never changed later), `short` (the name on the map), `year` (a whole number; use the venue year, as in the matrix), `topic` (copied exactly from `topics`), `href` (its map), and `cites` (ids of other papers in this data that it cites).
+- Queued papers can be added with `"read": false` and no `href`. They show as dashed boxes. Leave out `cites` until they are read.
+
+Fill `cites` from the paper's own reference list, checked entry by entry against the other papers in the data. Never infer a citation from the topic or from memory. When you add a paper, also check whether papers already read cite it, and add its id to theirs.
+
+A missing line means only that no citation was found. If a saved text has an incomplete reference list, say so in the section's intro. If the data has a mistake (an unknown id, a topic not in the list), the page shows a message under the map: fix the data until it is gone.
+
+Two groups of papers with no line between them are worth a look for the gap board, but they are a lead to check, not a gap by themselves.
+
 ### Gap board
 
 Each gap is a card: an id (G1, G2...), the gap in one line, what is missing and why it matters to the reader's paper, and the evidence (which papers support it, which weakened it, date of last revision). Status classes: `open` (nobody has done it), `weak` (partly addressed), `closed` (someone did it).

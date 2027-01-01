@@ -440,6 +440,36 @@ html{scroll-padding-top:72px}
 .matrix td:first-child a{text-decoration:none;font-weight:600}
 .matrix th{text-align:left}
 
+/* citation map: drawn by the script at the end of the page from #cx-data */
+.cx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:22px 0 10px;font-family:var(--display);font-size:13px;color:var(--ink-2)}
+.cx-bar label{font-weight:600}
+.cx-bar select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule-strong);border-radius:3px;padding:5px 8px;max-width:100%}
+.cx-bar select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cx-say{min-height:1.5em}
+.cx-scroll{overflow-x:auto;border:1px solid var(--rule);border-radius:4px;background:var(--surface)}
+.cx-scroll svg{display:block;width:100%;height:auto}
+.cx-lane{fill:transparent}
+.cx-lane.alt{fill:var(--surface-2);opacity:.45}
+.cx-year{font-family:var(--mono);font-size:12px;fill:var(--muted);text-anchor:middle}
+.cx-topic{font-family:var(--display);font-size:12.5px;font-weight:600;fill:var(--ink-2)}
+.cx-e{fill:none;stroke:var(--rule-strong);stroke-width:1.4}
+.cx-e.cross{stroke:var(--muted)}
+.cx-n{cursor:pointer;outline:none}
+.cx-n rect{fill:var(--surface);stroke:var(--rule-strong);stroke-width:1.2}
+.cx-n.unread{cursor:default}
+.cx-n.unread rect{stroke-dasharray:4 3}
+.cx-n text{font-family:var(--display);font-size:13px;font-weight:600;fill:var(--ink)}
+.cx-n.unread text{fill:var(--muted)}
+.cx-n .cx-c{font-family:var(--mono);font-size:11px;font-weight:500;fill:var(--muted);text-anchor:end}
+.cx-n:hover rect,.cx-n:focus-visible rect{stroke:var(--accent);stroke-width:2}
+.cx-on .cx-e{opacity:.13}
+.cx-on .cx-n:not(.me,.near) text{opacity:.35}
+.cx-on .cx-n:not(.me,.near) rect{stroke:var(--rule)}
+.cx-on .cx-e.hit{opacity:1;stroke:var(--accent);stroke-width:2.2}
+.cx-on .cx-n.near rect{stroke:var(--accent)}
+.cx-on .cx-n.me rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.cx-err{margin:14px 0 0;color:var(--st3);font-family:var(--display);font-size:14px}
+
 /* gap board */
 .gaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
 .gap{border:1px solid var(--rule);border-radius:4px;background:var(--surface);padding:16px 18px}
@@ -549,6 +579,27 @@ html{scroll-padding-top:72px}
   </table></div>
 </section>
 
+<!-- ============ CITATION MAP ============ -->
+<section class="blk" id="citations">
+  <h2>How the papers connect</h2>
+  <p class="prose">A line means the later paper cites the earlier one, and the number is how often a paper is cited within this archive. Dashed papers are queued, so their own citations are not recorded yet. No line means no citation was found, not that the papers are unrelated.</p>
+  <div class="cx-bar"><label for="cx-pick">Trace one paper</label>
+    <select id="cx-pick"><option value="">All papers</option></select>
+    <span class="cx-say" id="cx-say" aria-live="polite">Pick a paper, or point at one, to see its links.</span></div>
+  <div class="cx-scroll"><p class="small muted" style="padding:14px 18px;margin:0">This map needs JavaScript.</p></div>
+  <!-- "cites" comes from each read paper's own reference list, and only names papers in this data.
+       "read": false marks a queued paper. See references/archive-index.md. -->
+<script type="application/json" id="cx-data">
+{
+  "topics": ["{{TOPIC}}", "{{TOPIC}}"],
+  "papers": [
+    {"id": "{{SHORTNAME}}", "short": "{{SHORT}}", "year": {{YEAR}}, "topic": "{{TOPIC}}", "href": "{{PAPER_HREF}}", "cites": ["{{ID_OF_AN_EARLIER_PAPER}}"]},
+    {"id": "{{QUEUED_SHORTNAME}}", "short": "{{SHORT}}", "year": {{YEAR}}, "topic": "{{TOPIC}}", "read": false}
+  ]
+}
+</script>
+</section>
+
 <!-- ============ GAP BOARD ============ -->
 <section class="blk" id="gaps">
   <h2>The gap board</h2>
@@ -589,6 +640,117 @@ html{scroll-padding-top:72px}
 
 <footer><p>{{ARCHIVE_TITLE}} &middot; built with the paper-semantic-map skill &middot; updated {{DATE}}.</p></footer>
 </div>
+
+<!-- Draws the citation map from #cx-data. Keep as is; only the data changes. -->
+<script>
+(function () {
+  var root = document.getElementById('citations'), src = document.getElementById('cx-data');
+  if (!root || !src) return;
+  var box = root.querySelector('.cx-scroll'), pick = document.getElementById('cx-pick'),
+      say = document.getElementById('cx-say'), errors = [], data;
+  function fail(msg) { errors.push(msg); }
+  function showErrors() {
+    if (!errors.length) return;
+    var p = document.createElement('p');
+    p.className = 'cx-err'; p.setAttribute('role', 'alert');
+    p.textContent = 'Citation map data needs fixing: ' + errors.join('; ') + '.';
+    box.parentNode.insertBefore(p, box.nextSibling);
+  }
+  try { data = JSON.parse(src.textContent); } catch (e) { fail('#cx-data is not valid JSON'); showErrors(); return; }
+
+  var byId = Object.create(null), topics = data.topics || [], papers = [];
+  (data.papers || []).forEach(function (p) {
+    if (!p.id || byId[p.id]) return fail('missing or repeated id "' + (p.id || p.short) + '"');
+    if (topics.indexOf(p.topic) < 0) return fail('"' + p.id + '" has a topic that is not in the topics list');
+    if (!Number.isInteger(p.year)) return fail('"' + p.id + '" needs a whole-number year');
+    var q = { id: p.id, short: p.short || p.id, year: p.year, topic: p.topic, href: p.href, read: p.read !== false, cites: p.cites || [], citedBy: [] };
+    byId[q.id] = q; papers.push(q);
+  });
+  var edges = [];
+  papers.forEach(function (p) {
+    p.cites = p.cites.filter(function (id, i, all) {
+      if (!byId[id]) { fail('"' + p.id + '" cites unknown id "' + id + '"'); return false; }
+      return id !== p.id && all.indexOf(id) === i;
+    });
+    p.cites.forEach(function (id) { byId[id].citedBy.push(p.id); edges.push([p, byId[id]]); });
+  });
+  showErrors();
+  if (!papers.length) return;
+
+  // Layout: one column per year that has a paper, one lane per topic.
+  var NS = 'http://www.w3.org/2000/svg', H = 26, STEP = 34, LEFT = 150, TOP = 32;
+  var years = papers.map(function (p) { return p.year; }).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort(function (a, b) { return a - b; });
+  papers.forEach(function (p) { p.w = Math.ceil(p.short.length * 7.9 + 20 + (p.citedBy.length ? 20 : 0)); });
+  var widest = Math.max.apply(null, papers.map(function (p) { return p.w; }));
+  var room = Math.min(1030, box.clientWidth || 1030), col = Math.max(widest + 48, (room - LEFT) / years.length), W = LEFT + col * years.length, y = TOP;
+  function el(name, attrs, parent, text) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  var svg = el('svg', { role: 'group', 'aria-label': 'Citations between ' + papers.length + ' papers, by year and topic' });
+  years.forEach(function (yr, i) { el('text', { 'class': 'cx-year', x: LEFT + col * (i + .5), y: 20 }, svg, yr); });
+  topics.filter(function (t) { return papers.some(function (p) { return p.topic === t; }); }).forEach(function (t, lane) {
+    var cells = years.map(function (yr) { return papers.filter(function (p) { return p.topic === t && p.year === yr; }); });
+    var lines = [''], rows = Math.max.apply(null, cells.map(function (c) { return c.length; }));
+    t.split(' ').forEach(function (word) {
+      var last = lines[lines.length - 1];
+      if (last && (last + ' ' + word).length > 17) lines.push(word); else lines[lines.length - 1] = (last + ' ' + word).trim();
+    });
+    var h = Math.max(rows * STEP, lines.length * 15) + 18;
+    el('rect', { 'class': 'cx-lane' + (lane % 2 ? ' alt' : ''), x: 0, y: y, width: W, height: h }, svg);
+    lines.forEach(function (s, i) { el('text', { 'class': 'cx-topic', x: 12, y: y + h / 2 + 4 + (i - (lines.length - 1) / 2) * 15 }, svg, s); });
+    cells.forEach(function (c, i) {
+      c.forEach(function (p, k) { p.x = LEFT + col * (i + .5) - p.w / 2; p.y = y + h / 2 + (k - (c.length - 1) / 2) * STEP; });
+    });
+    y += h;
+  });
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (y + 6));
+  svg.style.minWidth = Math.round(W * .85) + 'px';  // scrolls sideways before the text gets too small
+
+  edges.forEach(function (e) {
+    var citing = e[0], cited = e[1], d, a, b, m;
+    if (citing.year === cited.year) {           // same column: loop around the right side
+      a = cited.x + cited.w; b = citing.x + citing.w; m = Math.max(a, b) + 24;
+      d = 'M' + a + ' ' + cited.y + 'C' + m + ' ' + cited.y + ' ' + m + ' ' + citing.y + ' ' + b + ' ' + citing.y;
+    } else {
+      var l = cited.year < citing.year ? cited : citing, r = l === cited ? citing : cited;
+      a = l.x + l.w; b = r.x; m = (b - a) * .45;
+      d = 'M' + a + ' ' + l.y + 'C' + (a + m) + ' ' + l.y + ' ' + (b - m) + ' ' + r.y + ' ' + b + ' ' + r.y;
+    }
+    e.node = el('path', { 'class': 'cx-e' + (citing.topic !== cited.topic ? ' cross' : ''), d: d }, svg);
+  });
+  function names(ids) { return ids.map(function (id) { return byId[id].short; }).join(', '); }
+  papers.forEach(function (p) {
+    var link = p.read && p.href;
+    var g = p.node = el(link ? 'a' : 'g', { 'class': 'cx-n' + (p.read ? '' : ' unread'), 'aria-label': p.short + ', ' + p.year + (p.read ? '' : ', not read yet') + ', cited by ' + p.citedBy.length + ' here' }, svg);
+    if (link) g.setAttribute('href', p.href); else { g.setAttribute('tabindex', 0); g.setAttribute('role', 'img'); }
+    el('rect', { x: p.x, y: p.y - H / 2, width: p.w, height: H, rx: 3 }, g);
+    el('text', { x: p.x + 10, y: p.y + 4.5 }, g, p.short);
+    if (p.citedBy.length) el('text', { 'class': 'cx-c', x: p.x + p.w - 8, y: p.y + 4 }, g, p.citedBy.length);
+    g.addEventListener('mouseenter', function () { trace(p.id); });
+    g.addEventListener('mouseleave', function () { trace(pick.value); });
+    g.addEventListener('focus', function () { trace(p.id); });
+    g.addEventListener('blur', function () { trace(pick.value); });
+    var o = document.createElement('option'); o.value = p.id; o.textContent = p.short; pick.appendChild(o);
+  });
+  var idle = say.textContent;
+  function trace(id) {
+    var p = byId[id];
+    svg.classList.toggle('cx-on', !!p);
+    papers.forEach(function (q) {
+      q.node.classList.toggle('me', q === p);
+      q.node.classList.toggle('near', !!p && (p.cites.indexOf(q.id) >= 0 || p.citedBy.indexOf(q.id) >= 0));
+    });
+    edges.forEach(function (e) { e.node.classList.toggle('hit', !!p && (e[0] === p || e[1] === p)); });
+    say.textContent = !p ? idle : p.short + (p.read ? ' cites ' + (names(p.cites) || 'none of these') : ' is not read yet') + '. Cited here by ' + (names(p.citedBy) || 'none of these') + '.';
+  }
+  pick.addEventListener('change', function () { trace(pick.value); });
+  box.textContent = ''; box.appendChild(svg);
+})();
+</script>
 
 </body>
 </html>

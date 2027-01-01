@@ -1,6 +1,6 @@
 ---
 name: paper-semantic-map
-description: Turn a research paper into a deep, visual HTML "semantic thinking map" (a sixty second skim layer on top, the full technical breakdown with equations, every table number and a file-by-file code walkthrough collapsed underneath) and keep a browsable archive whose index page maps all papers read against the reader's own research question, with a coverage matrix, a gap board and a reading queue. Use this whenever someone wants to read, digest, break down, review or "map" a paper, build a reading list or literature archive, find gaps in a field for their own paper, prepare related work, or keep up a weekly paper-reading habit, even if they never say "semantic map".
+description: Turn a research paper into a deep, visual HTML "semantic thinking map" (a sixty second skim layer on top, the full technical breakdown with equations, every table number and a file-by-file code walkthrough collapsed underneath) and keep a browsable archive whose index page maps all papers read against the reader's own research question, with a coverage matrix, a citation map, a gap board and a reading queue. Use this whenever someone wants to read, digest, break down, review or "map" a paper, build a reading list or literature archive, find gaps in a field for their own paper, prepare related work, or keep up a weekly paper-reading habit, even if they never say "semantic map".
 ---
 
 # Paper semantic map
@@ -62,7 +62,7 @@ Accuracy rules, because the reader will cite from this page:
 
 ## Step 4: update the archive
 
-After every map, revise the index following `references/archive-index.md`: add the paper to the nav, the field map and the coverage matrix; revise the gap board (a new paper often weakens a gap, which is good news to record honestly, not hide); re-rank the reading queue; add any new do-not-claim lines; update the status line. Also add the new paper to the nav sheet of every earlier map so the archive stays connected.
+After every map, revise the index following `references/archive-index.md`: add the paper to the nav, the field map, the coverage matrix and the citation map (its links come from its own reference list); revise the gap board (a new paper often weakens a gap, which is good news to record honestly, not hide); re-rank the reading queue; add any new do-not-claim lines; update the status line. Also add the new paper to the nav sheet of every earlier map so the archive stays connected.
 
 When a new paper changes something an earlier map claimed, add a short `note warn` block to the earlier map ("Revised after reading paper NN") instead of silently editing the old claim.
 
@@ -72,6 +72,7 @@ Before you hand anything over:
 
 - Open the page (or render it) and check it at desktop and phone width, in light and dark mode.
 - Re-check every number in the results tables against the paper.
+- On the index, check that the citation map draws and shows no "data needs fixing" message.
 - Search the page for leftover `{{` placeholders and template comments.
 
 Then give the user the file paths, one line on the paper's verdict, and the one gap-board change that matters most. If the environment can publish HTML pages (for example Claude artifacts), offer to publish the map and the index too, and use the published URLs as the nav links.
